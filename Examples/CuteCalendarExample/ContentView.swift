@@ -83,6 +83,7 @@ struct ContentView: View {
                     handleSelectedMark(date)
                 }
             }
+            .modifier(CalendarSheetSizing())
         }
     }
     
@@ -133,6 +134,17 @@ struct ContentView: View {
             markedDates.remove(date)
         } else {
             markedDates.append(date)
+        }
+    }
+}
+
+/// Presents the calendar sheet in page size on iOS 18 and later, keeps the default sizing otherwise.
+fileprivate struct CalendarSheetSizing: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.presentationSizing(.page)
+        } else {
+            content
         }
     }
 }
