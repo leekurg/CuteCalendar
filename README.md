@@ -78,6 +78,25 @@ or you can set up all options at once using `cuteCalendarConfig()`:
 }
 ```
 
+Modifiers `.cuteXXX()` change only passed parameters, the rest keep their current values.
+
+Mark `diameter` and `topPadding` are set for the default day font size (17 pt) and scale together with the adaptive day font; in compact cells (e.g. iPhone in landscape) they shrink.
+
+### Layout
+`CuteCalendarView` adapts to its container size: on wide screens it places several months in a row, day cells height is computed so a whole month fits on the screen, fonts scale with cells. With default values a row holds 1 month on iPhone in portrait, 2 on iPad in portrait and 3 on iPad in landscape. Layout is configured with `cuteCalendarConfig()`:
+
+```swift
+    CuteCalendarView(
+        ...
+    )
+    .cuteCalendarConfig { config in
+        config.layout.monthWidth = 330      // minimal width of a month, months stretch to fill a row
+        config.layout.monthSpacing = 24     // horizontal spacing between months in a row
+        config.layout.maxCellHeight = 64    // upper bound of a day cell height
+    }
+}
+```
+
 ### Marking dates
 To use marking dates feature, you provide an [OrderedSet](https://github.com/apple/swift-collections) with marked dates to `CuteCalendarView`. Editing marks collection is possible with `.mark` `SelectionStrategy`, which writes user selected date to **selectionStart** variable. Then you can observe changes in this variable to modify a collection of marked dates:
 

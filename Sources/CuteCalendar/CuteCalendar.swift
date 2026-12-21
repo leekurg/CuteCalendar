@@ -12,11 +12,14 @@ public struct CuteCalendarView: View {
 
     @StateObject private var controller: CalendarController
     @State private var headerSize: CGSize = .zero
+    @State private var containerSize: CGSize = .zero
+    @ScaledMetric(relativeTo: .body) private var scaledDayFontSize: CGFloat = CalendarMetrics.referenceDayFontSize
 
     private let presentableDates: DateInterval
     private let markedDates: OrderedSet<Date>
 
     @Environment(\.cuteCalendar.selection.animation) var selectionAnimation
+    @Environment(\.cuteCalendar.layout) private var layout
 
     public init(
         presentableDates: DateInterval,
@@ -41,18 +44,30 @@ public struct CuteCalendarView: View {
         self._selectionEnd = selectionEnd
     }
 
-    private let columns: [GridItem] = .init(
-        repeating: GridItem(
-            .flexible(),
-            spacing: 0
-        ),
-        count: Calendar.daysInWeek
-    )
-    
+    private var metrics: CalendarMetrics {
+        CalendarMetrics(
+            containerSize: containerSize,
+            headerHeight: headerSize.height,
+            layout: layout,
+            textScale: scaledDayFontSize / CalendarMetrics.referenceDayFontSize
+        )
+    }
+
+    /// Months are loaded, container and header are measured.
+    private var isReadyForInitialScroll: Bool {
+        !controller.months.isEmpty && containerSize.height > 0 && headerSize.height > 0
+    }
+
     public var body: some View {
+        let metrics = self.metrics
+
         ScrollView(.vertical) {
             ScrollViewReader { proxy in
-                LazyVStack(spacing: 30, pinnedViews: [.sectionHeaders]) {
+                LazyVGrid(
+                    columns: metrics.monthGridColumns,
+                    spacing: CalendarMetrics.monthRowSpacing,
+                    pinnedViews: [.sectionHeaders]
+                ) {
                     Section {
                         ForEach(controller.months) { month in
                             MonthView(
@@ -60,32 +75,42 @@ public struct CuteCalendarView: View {
                                 selection: controller.selection,
                                 selectionStrategy: controller.selectionStrategy,
                                 markedDates: markedDates,
-                                columns: columns,
+                                metrics: metrics,
                                 selectDay: controller.selectDate,
                                 selectMonth: controller.selectMonth,
                                 selectYear: controller.selectYear
                             )
                             .id(month.date.monthId)
                         }
+                        .animation(.default, value: controller.months.isEmpty)
                     } header: {
                         CalendarHeader(
                             isSelectionBarVisible: controller.selectionStrategy.isBarRequired,
                             selection: controller.selection,
                             weekdays: controller.weekdays,
-                            columns: columns
+                            metrics: metrics
                         )
+                        // The header background spans the whole container width, beyond the grid inset.
+                        .padding(.horizontal, -CalendarMetrics.horizontalInset)
                         .backgroundSizeReader(size: $headerSize)
                     }
-                    .animation(.default, value: controller.months.isEmpty)
                 }
-                .onChange(of: controller.months.isEmpty) { _ in
+                .padding(.horizontal, CalendarMetrics.horizontalInset)
+                .onChange(of: isReadyForInitialScroll) { isReady in
+                    guard isReady else { return }
+
                     let date = controller.selection.start?.firstDayOfMonth()
                     ?? (presentableDates.contains(.now) ? Date() : nil)
                     ?? presentableDates.start.firstDayOfMonth()
-                    
+
                     scrollTo(date, in: proxy)
                 }
             }
+        }
+        .onGeometryChange(for: CGSize.self) { geometry in
+            geometry.size
+        } action: { size in
+            containerSize = size
         }
         .backport.scrollIndicatorsMargins(.top, headerSize.height)
         .backport.selectionSensoryFeedback(controller.selection)
@@ -103,18 +128,26 @@ public struct CuteCalendarView: View {
         }
     }
     
+    /// Scrolls to the month of given date placing its top right below the pinned header.
     private func scrollTo(_ date: Date?, in proxy: ScrollViewProxy) {
-        let yFraction: CGFloat = [controller.selectionStrategy.isBarRequired]
-            .map { $0 ? 0.22 : 0.12 }
-            .map { $0 * 874.0 / UIScreen.main.bounds.height }
-            .first
-            .unsafelyUnwrapped
-        
+        guard let monthId = date?.monthId else { return }
+
+        let weeks = controller.months
+            .first { $0.date.monthId == monthId }
+            .map { $0.days.count / Calendar.daysInWeek }
+            ?? CalendarMetrics.maxWeeksInMonth
+
+        let anchorY = CalendarMetrics.scrollAnchorY(
+            headerHeight: headerSize.height,
+            containerHeight: containerSize.height,
+            targetHeight: metrics.monthHeight(weeks: weeks)
+        )
+
         proxy.scrollTo(
-            date?.monthId,
+            monthId,
             anchor: UnitPoint(
                 x: 0,
-                y: yFraction
+                y: anchorY
             )
         )
     }
@@ -153,9 +186,9 @@ fileprivate struct ProxyView: View {
             )
             .cuteCalendarConfig { config in
                 config.selection.colors = .init(
-                    primary: .green,
-                    secondary: .mint.opacity(0.2),
-                    text: .indigo
+                    primary: .orange,
+                    secondary: .brown.opacity(0.2),
+                    text: .white
                 )
             }
             .navigationTitle("Choose date")

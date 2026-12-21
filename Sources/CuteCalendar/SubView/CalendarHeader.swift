@@ -11,8 +11,8 @@ struct CalendarHeader: View {
     let isSelectionBarVisible: Bool
     let selection: DateIntervalSelection
     let weekdays: [Weekday]
-    let columns: [GridItem]
-    
+    let metrics: CalendarMetrics
+
     @Environment(\.cuteCalendar.labels) var labels
     
     private let transition: AnyTransition  = {
@@ -75,12 +75,18 @@ struct CalendarHeader: View {
                         view
                     }
                 }
-                .padding(.vertical, 5)
+                .padding(.top, 5)
             }
             
-            WeekdaysBar(weekdays: weekdays, columns: columns)
+            HStack(spacing: metrics.monthSpacing) {
+                ForEach(0..<metrics.monthColumns, id: \.self) { _ in
+                    WeekdaysBar(weekdays: weekdays, columns: metrics.dayColumns)
+                }
+            }
+            .font(.system(size: metrics.weekdayFontSize))
+            .padding(.top, 5)
         }
-        .padding(.horizontal)
+        .padding(.horizontal, CalendarMetrics.horizontalInset)
         .padding(.bottom, 3)
         .apply { view in
             if #available(iOS 26, *) {
@@ -116,14 +122,8 @@ fileprivate struct WeekdaysBar: View {
 
 // swiftlint: disable force_unwrapping
 fileprivate struct ProxyView: View {
-    let columns: [GridItem] = .init(
-        repeating: GridItem(
-            .flexible(),
-            spacing: 0
-        ),
-        count: Calendar.daysInWeek
-    )
-    
+    let metrics = CalendarMetrics(containerSize: .zero, headerHeight: 0, layout: .default, textScale: 1)
+
     let month: Month = Month(
         Date("02 02 2026")!,
         selectableDates: DateInterval(
@@ -140,7 +140,7 @@ fileprivate struct ProxyView: View {
                 isSelectionBarVisible: strategy.isBarRequired,
                 selection: selection,
                 weekdays: CalendarController.makeWeekdays(.short, calendar: .localizedCurrent),
-                columns: columns
+                metrics: metrics
             )
             
             MonthView(
@@ -148,7 +148,7 @@ fileprivate struct ProxyView: View {
                 selection: selection,
                 selectionStrategy: strategy,
                 markedDates: [],
-                columns: columns,
+                metrics: metrics,
                 selectDay: { date in
                     withAnimation(.easeInOut(duration: 0.2)) {
                         selection = strategy.select(date, in: selection)
@@ -159,6 +159,7 @@ fileprivate struct ProxyView: View {
                 selectMonth: { print("selected month: \($0.humanString)") },
                 selectYear: { print("selected year: \($0.humanString)") }
             )
+            .padding(.horizontal, CalendarMetrics.horizontalInset)
         }
         .cuteLabels(start: "Start date", end: "End date")
     }

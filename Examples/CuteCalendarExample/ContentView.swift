@@ -40,11 +40,11 @@ struct ContentView: View {
                 )
                 .cuteTintColor(.indigo)
                 .cuteSelectionColors(
-                    primary: .brown,
+                    primary: .orange,
                     secondary: .brown.opacity(0.2),
-                    text: .green
+                    text: .white
                 )
-                .cuteMarks(color: .green, diameter: 7, topPadding: 3)
+                .cuteMarks(color: .red, diameter: 7, topPadding: 3)
                 .cuteSelectionAnimation(.easeInOut(duration: 0.2))
                 .cuteCalendarConfig { config in
                     config.labels = .init(start: "-", end: "-")

@@ -28,14 +28,17 @@ public extension View {
         secondary: Color? = nil,
         text: Color? = nil
     ) -> some View {
-        environment(
-            \.cuteCalendar.selection.colors,
-             .init(
-                primary: primary ?? CuteCalendarConfig.Selection.Colors.default.primary,
-                secondary: secondary ?? CuteCalendarConfig.Selection.Colors.default.secondary,
-                text: text ?? CuteCalendarConfig.Selection.Colors.default.text
-             )
-        )
+        transformEnvironment(\.cuteCalendar.selection.colors) { colors in
+            if let primary {
+                colors.primary = primary
+            }
+            if let secondary {
+                colors.secondary = secondary
+            }
+            if let text {
+                colors.text = text
+            }
+        }
     }
     
     /// Overrides color of selection marks for underling **CuteCalendar**.
@@ -54,14 +57,17 @@ public extension View {
         diameter: Double? = nil,
         topPadding: Double? = nil
     ) -> some View {
-        environment(
-            \.cuteCalendar.mark,
-             .init(
-                color: color ?? CuteCalendarConfig.Mark.default.color,
-                diameter: diameter ?? CuteCalendarConfig.Mark.default.diameter,
-                topPadding: topPadding ?? CuteCalendarConfig.Mark.default.topPadding
-             )
-        )
+        transformEnvironment(\.cuteCalendar.mark) { mark in
+            if let color {
+                mark.color = color
+            }
+            if let diameter {
+                mark.diameter = diameter
+            }
+            if let topPadding {
+                mark.topPadding = topPadding
+            }
+        }
     }
 }
 
@@ -74,13 +80,15 @@ public struct CuteCalendarConfig {
     public var selection: Selection
     public var labels: Labels
     public var mark: Mark
+    public var layout: Layout
     
     static var `default`: Self {
         Self(
             tintColor: .primary,
             selection: .default,
             labels: .default,
-            mark: .default
+            mark: .default,
+            layout: .default
         )
     }
     
@@ -132,6 +140,10 @@ public struct CuteCalendarConfig {
         }
     }
     
+    /// Style of marked dates.
+    ///
+    /// `diameter` and `topPadding` are set for the reference day font size (17 pt)
+    /// and scale proportionally with the adaptive day font size; in compact cells they shrink.
     public struct Mark {
         public var color: Color
         public var diameter: Double
@@ -145,6 +157,33 @@ public struct CuteCalendarConfig {
             self.color = color
             self.diameter = diameter
             self.topPadding = topPadding
+        }
+    }
+
+    /// Layout of months and day cells.
+    public struct Layout {
+        /// Minimal width of a month.
+        ///
+        /// A row holds as many months as fit into the container width, months stretch to fill the row.
+        /// With default values a row holds 1 month on iPhone in portrait, 2 on iPad in portrait
+        /// and 3 on iPad in landscape.
+        public var monthWidth: CGFloat
+        /// Horizontal spacing between months in a row.
+        public var monthSpacing: CGFloat
+        /// Upper bound of a day cell height.
+        ///
+        /// The cell height is computed to fit a whole month on the screen
+        /// and never exceeds the cell width.
+        public var maxCellHeight: CGFloat
+
+        static var `default`: Self {
+            Self(monthWidth: 330, monthSpacing: 24, maxCellHeight: 64)
+        }
+
+        public init(monthWidth: CGFloat, monthSpacing: CGFloat, maxCellHeight: CGFloat) {
+            self.monthWidth = monthWidth
+            self.monthSpacing = monthSpacing
+            self.maxCellHeight = maxCellHeight
         }
     }
 }
