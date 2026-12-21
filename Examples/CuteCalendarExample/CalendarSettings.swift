@@ -15,7 +15,7 @@ struct CalendarSettings {
     var selectableStart: Date
     var selectableEnd: Date
 
-    var tintColor: Color = .indigo
+    var tintColor: Color = .white
     var selectionPrimaryColor: Color = .orange
     var selectionSecondaryColor: Color = .brown.opacity(0.2)
     var selectionTextColor: Color = .white

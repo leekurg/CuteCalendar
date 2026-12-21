@@ -41,7 +41,7 @@ final class CalendarController: ObservableObject {
         self.selectionAnimation = selectionAnimation
         
         self.months =  interval
-            .enumerated(byAdding: .month, calendar: calendar)
+            .monthStarts(calendar: calendar)
             .compactMap { [selectable = self.selectableDates] in
                 Month($0, selectableDates: selectable)
             }
@@ -83,19 +83,29 @@ final class CalendarController: ObservableObject {
         }
     }
 
-    /// Initialize selection from given dates.
+    /// Selectable days within presented months, **nil** when there are none.
+    private var selectableDays: DateInterval? {
+        guard
+            let selectableDates,
+            let firstDay = months.first?.date.firstDayOfMonth(calendar: calendar),
+            let lastDay = months.last?.date.lastDayOfMonth(calendar: calendar)
+        else { return nil }
+
+        return selectableDates.intersection(with: DateInterval(start: firstDay, end: lastDay))
+    }
+
+    /// Initialize selection from given dates, the selection strategy fits them into selectable days.
     private func initSelection(start: Date?, end: Date?) {
-        var selection = DateIntervalSelection()
-        
-        if let start, selectableDates?.contains(start) == true {
-            selection = selectionStrategy.select(start, in: selection)
+        guard let selectableDays else {
+            self.selection = DateIntervalSelection()
+            return
         }
-        
-        if let end, selectableDates?.contains(end) == true {
-            selection = selectionStrategy.select(end, in: selection)
-        }
-        
-        self.selection = selection
+
+        self.selection = selectionStrategy.initialSelection(
+            start: start.map { calendar.startOfDay(for: $0) },
+            end: end.map { calendar.startOfDay(for: $0) },
+            selectableDays: selectableDays
+        )
     }
 }
 
