@@ -10,9 +10,18 @@ During my career as iOS developer and working on my personal projects I've notic
 ## What is CuteCalendar?
 `CuteCalendar` offers a `SwiftUI` compatible component `CuteCalendarView` with a set of extension tools(such as for `Date`). `CuteCalendarView` intended for use within dedicated `.sheet()` or `.fullscreenCover`, but can be easely embedded in other `View` if needed.
 
-<p align="center">
-<img width="361" alt="LazyZCarousel sample" src="Docs/CuteCalendarDemo.gif">
-</p>
+<table align="center">
+  <tr>
+    <td align="center">
+      <img src="Docs/CuteCalendarDemo.gif" height="600" alt="iPhone"><br>
+      <sub>iPhone, portrait</sub>
+    </td>
+    <td align="center">
+      <img src="Docs/iPadExample.png" height="600" alt="iPad"><br>
+      <sub>iPad, portrait</sub>
+    </td>
+  </tr>
+</table>
 
 ## Usage
 `CuteCalendar` offers one main component which display a calendar in it - `CuteCalendarView`:
