@@ -24,18 +24,6 @@ extension View {
 }
 
 extension Backport where Wrapped: View {
-    @ViewBuilder nonisolated func scrollIndicatorsMargins(
-        _ edges: Edge.Set = .all,
-        _ length: CGFloat?
-    ) -> some View {
-        if #available(iOS 17, *) {
-            wrapped
-                .contentMargins(.top, length, for: .scrollIndicators)
-        } else {
-            wrapped
-        }
-    }
-    
     @ViewBuilder nonisolated func selectionSensoryFeedback<T>(
         _ trigger: T
     ) -> some View where T: Equatable {

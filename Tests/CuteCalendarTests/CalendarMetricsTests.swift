@@ -84,7 +84,9 @@ struct CalendarMetricsTests {
             let result = metrics(width: width, height: height, headerHeight: headerHeight)
             guard result.cellSize.height > CalendarMetrics.minCellHeight else { continue }
 
-            let monthHeight = result.monthHeight(weeks: CalendarMetrics.maxWeeksInMonth)
+            let monthHeight = CalendarMetrics.lineHeight(fontSize: result.titleFontSize)
+                + CalendarMetrics.titleSpacing
+                + CGFloat(CalendarMetrics.maxWeeksInMonth) * (result.cellSize.height + CalendarMetrics.rowGap)
             #expect(monthHeight <= height - headerHeight + tolerance)
         }
     }
@@ -177,31 +179,5 @@ struct CalendarMetricsTests {
 
         #expect(result.dayFontSize > CalendarMetrics.referenceDayFontSize)
         #expect(result.decorScale > 1)
-    }
-
-    // MARK: - Scroll anchor
-
-    @Test func scrollAnchorPlacesTargetTopBelowHeader() {
-        let cases: [(header: CGFloat, container: CGFloat, target: CGFloat)] = [
-            (90, 874, 400),
-            (80, 330, 250),
-            (80, 300, 280)
-        ]
-
-        for item in cases {
-            let anchorY = CalendarMetrics.scrollAnchorY(
-                headerHeight: item.header,
-                containerHeight: item.container,
-                targetHeight: item.target
-            )
-            let targetTop = anchorY * (item.container - item.target)
-
-            #expect(abs(targetTop - item.header) < tolerance)
-        }
-    }
-
-    @Test func scrollAnchorForTargetNotLowerThanContainer() {
-        #expect(CalendarMetrics.scrollAnchorY(headerHeight: 90, containerHeight: 300, targetHeight: 300) == 0)
-        #expect(CalendarMetrics.scrollAnchorY(headerHeight: 90, containerHeight: 300, targetHeight: 400) == 0)
     }
 }

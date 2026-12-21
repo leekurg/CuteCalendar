@@ -37,8 +37,8 @@ struct CalendarMetrics: Equatable, Sendable {
     let decorScale: CGFloat
 
     /// - Parameters:
-    ///   - containerSize: Size of the calendar's scroll view, **zero** when it is not measured yet.
-    ///   - headerHeight: Height of the pinned calendar header.
+    ///   - containerSize: Size of the whole calendar area including the header, **zero** when it is not measured yet.
+    ///   - headerHeight: Height of the calendar header.
     ///   - layout: Layout configuration.
     ///   - textScale: Dynamic Type scale relative to the default text size.
     init(
@@ -91,13 +91,6 @@ struct CalendarMetrics: Equatable, Sendable {
             cellSide / Self.referenceMinCellSide
         )
     }
-
-    /// Height of a month view with given count of weeks.
-    func monthHeight(weeks: Int) -> CGFloat {
-        Self.lineHeight(fontSize: titleFontSize)
-            + Self.titleSpacing
-            + CGFloat(weeks) * (cellSize.height + Self.rowGap)
-    }
 }
 
 // MARK: - Constants
@@ -143,18 +136,6 @@ extension CalendarMetrics {
     /// Approximate line height of the system font of given size.
     static func lineHeight(fontSize: CGFloat) -> CGFloat {
         fontSize * lineHeightRatio
-    }
-
-    /// Returns a vertical anchor for `ScrollViewProxy.scrollTo(_:anchor:)`
-    /// which places the top of a target view right below the pinned header.
-    ///
-    /// `scrollTo` aligns the same unit point of the target and of the visible area,
-    /// so the target's top lands at `anchorY * (containerHeight - targetHeight)`.
-    static func scrollAnchorY(headerHeight: CGFloat, containerHeight: CGFloat, targetHeight: CGFloat) -> CGFloat {
-        let freeHeight = containerHeight - targetHeight
-        guard freeHeight > 0 else { return 0 }
-
-        return headerHeight / freeHeight
     }
 
     private static func monthColumns(availableWidth: CGFloat, layout: CuteCalendarConfig.Layout) -> Int {

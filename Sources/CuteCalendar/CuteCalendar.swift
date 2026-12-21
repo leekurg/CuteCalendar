@@ -67,34 +67,21 @@ public struct CuteCalendarView: View {
             ScrollViewReader { proxy in
                 LazyVGrid(
                     columns: metrics.monthGridColumns,
-                    spacing: CalendarMetrics.monthRowSpacing,
-                    pinnedViews: [.sectionHeaders]
+                    spacing: CalendarMetrics.monthRowSpacing
                 ) {
-                    Section {
-                        ForEach(controller.months) { month in
-                            MonthView(
-                                month: month,
-                                selection: controller.selection,
-                                selectionStrategy: controller.selectionStrategy,
-                                markedDates: markedDates,
-                                metrics: metrics,
-                                selectDay: controller.selectDate,
-                                selectMonth: controller.selectMonth,
-                                selectYear: controller.selectYear
-                            )
-                            .id(month.date.monthId)
-                            .opacity(isContentVisible ? 1 : 0)
-                        }
-                    } header: {
-                        CalendarHeader(
-                            isSelectionBarVisible: controller.selectionStrategy.isBarRequired,
+                    ForEach(controller.months) { month in
+                        MonthView(
+                            month: month,
                             selection: controller.selection,
-                            weekdays: controller.weekdays,
-                            metrics: metrics
+                            selectionStrategy: controller.selectionStrategy,
+                            markedDates: markedDates,
+                            metrics: metrics,
+                            selectDay: controller.selectDate,
+                            selectMonth: controller.selectMonth,
+                            selectYear: controller.selectYear
                         )
-                        // The header background spans the whole container width, beyond the grid inset.
-                        .padding(.horizontal, -CalendarMetrics.horizontalInset)
-                        .backgroundSizeReader(size: $headerSize)
+                        .id(month.date.monthId)
+                        .opacity(isContentVisible ? 1 : 0)
                     }
                 }
                 .padding(.horizontal, CalendarMetrics.horizontalInset)
@@ -117,12 +104,20 @@ public struct CuteCalendarView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            CalendarHeader(
+                isSelectionBarVisible: controller.selectionStrategy.isBarRequired,
+                selection: controller.selection,
+                weekdays: controller.weekdays,
+                metrics: metrics
+            )
+            .backgroundSizeReader(size: $headerSize)
+        }
         .onGeometryChange(for: CGSize.self) { geometry in
             geometry.size
         } action: { size in
             containerSize = size
         }
-        .backport.scrollIndicatorsMargins(.top, headerSize.height)
         .backport.selectionSensoryFeedback(controller.selection)
         .onChange(of: controller.selection) { selection in
             selectionStart = selection.start
@@ -138,28 +133,11 @@ public struct CuteCalendarView: View {
         }
     }
     
-    /// Scrolls to the month of given date placing its top right below the pinned header.
+    /// Scrolls to the month of given date placing its top right below the header.
     private func scrollTo(_ date: Date?, in proxy: ScrollViewProxy) {
         guard let monthId = date?.monthId else { return }
 
-        let weeks = controller.months
-            .first { $0.date.monthId == monthId }
-            .map { $0.days.count / Calendar.daysInWeek }
-            ?? CalendarMetrics.maxWeeksInMonth
-
-        let anchorY = CalendarMetrics.scrollAnchorY(
-            headerHeight: headerSize.height,
-            containerHeight: containerSize.height,
-            targetHeight: metrics.monthHeight(weeks: weeks)
-        )
-
-        proxy.scrollTo(
-            monthId,
-            anchor: UnitPoint(
-                x: 0,
-                y: anchorY
-            )
-        )
+        proxy.scrollTo(monthId, anchor: .top)
     }
 }
 
