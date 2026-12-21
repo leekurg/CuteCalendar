@@ -13,6 +13,8 @@ public struct CuteCalendarView: View {
     @StateObject private var controller: CalendarController
     @State private var headerSize: CGSize = .zero
     @State private var containerSize: CGSize = .zero
+    /// Months appear after the initial layout and scroll.
+    @State private var isContentVisible = false
     @ScaledMetric(relativeTo: .body) private var scaledDayFontSize: CGFloat = CalendarMetrics.referenceDayFontSize
 
     private let presentableDates: DateInterval
@@ -81,8 +83,8 @@ public struct CuteCalendarView: View {
                                 selectYear: controller.selectYear
                             )
                             .id(month.date.monthId)
+                            .opacity(isContentVisible ? 1 : 0)
                         }
-                        .animation(.default, value: controller.months.isEmpty)
                     } header: {
                         CalendarHeader(
                             isSelectionBarVisible: controller.selectionStrategy.isBarRequired,
@@ -104,6 +106,14 @@ public struct CuteCalendarView: View {
                     ?? presentableDates.start.firstDayOfMonth()
 
                     scrollTo(date, in: proxy)
+
+                    /// Animate opacity after initial scroll was done and transparent content
+                    /// is already in the view tree
+                    Task { @MainActor
+                        let _ = withAnimation(.easeIn(duration: 0.2)) {
+                            isContentVisible = true
+                        }
+                    }
                 }
             }
         }

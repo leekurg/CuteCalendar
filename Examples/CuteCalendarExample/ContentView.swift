@@ -17,7 +17,27 @@ struct ContentView: View {
     @State var markedDates: OrderedSet<Date> = []
     
     @State var isCalendarShowing: CalendarSelectMode?
-    
+
+    /// 12 months around today: 6 before the current month, the current one and 5 after.
+    private static let presentableDates: DateInterval = {
+        let calendar = Calendar.current
+        let currentMonth = Date.now.firstDayOfMonth(calendar: calendar) ?? .now
+        let start = calendar.date(byAdding: .month, value: -6, to: currentMonth) ?? currentMonth
+        let end = calendar.date(byAdding: DateComponents(month: 12, second: -1), to: start) ?? start
+
+        return DateInterval(start: start, end: end)
+    }()
+
+    /// The same 12 months without the first and the last one.
+    private static let selectableDates: DateInterval = {
+        let calendar = Calendar.current
+        let yearStart = presentableDates.start
+        let start = calendar.date(byAdding: .month, value: 1, to: yearStart) ?? yearStart
+        let end = calendar.date(byAdding: DateComponents(month: 11, second: -1), to: yearStart) ?? yearStart
+
+        return DateInterval(start: start, end: end)
+    }()
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             selecting
@@ -30,8 +50,8 @@ struct ContentView: View {
         .sheet(item: $isCalendarShowing) { mode in
             NavigationStack {
                 CuteCalendarView(
-                    presentableDates: Date.now.yearInterval()!,
-                    selectableDates: Date.now.monthInterval(),
+                    presentableDates: Self.presentableDates,
+                    selectableDates: Self.selectableDates,
                     selectionStrategy: mode == .select ? .range : .mark,
                     selectionStart: mode == .select ? $startDate : $markedDate,
                     selectionEnd: $endDate,
