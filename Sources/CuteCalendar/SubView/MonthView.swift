@@ -28,7 +28,7 @@ struct MonthView: View {
             
             LazyVGrid(columns: columns, spacing: 0) {
                 ForEach(month.days) { day in
-                    DayView(day: day, fontSize: 1, action: selectDay)
+                    DayView(day: day, action: selectDay)
                         .markedDay {
                             !day.isEmpty && markedDates.contains(day.date)
                         }

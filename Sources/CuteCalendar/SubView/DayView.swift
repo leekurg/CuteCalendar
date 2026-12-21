@@ -9,14 +9,12 @@ import SwiftUI
 
 struct DayView: View {
     let presentableDay: PresentableDay
-    let fontSize: CGFloat
     let action: (Date) -> Void
 
     @Environment(\.cuteCalendar.selection.colors.primary) var selectionColor
 
-    init(day presentebleDay: PresentableDay, fontSize: CGFloat, action: @escaping (Date) -> Void) {
+    init(day presentebleDay: PresentableDay, action: @escaping (Date) -> Void) {
         self.presentableDay = presentebleDay
-        self.fontSize = fontSize
         self.action = action
     }
     
@@ -35,10 +33,6 @@ struct DayView: View {
             }
         }
         .lineLimit(1)
-        .onTapGesture {
-            guard presentableDay.isSelectable else { return }
-            action(presentableDay.date)
-        }
         .padding(.vertical, 5)
         .background {
             ZStack {
@@ -51,11 +45,18 @@ struct DayView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(.rect)
         .aspectRatio(1, contentMode: .fit)
+        .onTapGesture {
+            guard presentableDay.isSelectable else { return }
+            action(presentableDay.date)
+        }
     }
 }
 
 #Preview {
-    DayView(day: .regular(Day(date: .now)), fontSize: 16) { _ in }
-        .border(.red)
+    DayView(day: .regular(Day(date: .now))) { date in
+        print("Tap date: \(date.formatted())")
+    }
+    .border(.red)
 }
