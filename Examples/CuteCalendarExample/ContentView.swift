@@ -17,37 +17,43 @@ struct ContentView: View {
     @State var markedDates: OrderedSet<Date> = []
     
     @State var isCalendarShowing: CalendarSelectMode?
-    
+
+    @State var settings = CalendarSettings()
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            selecting
-            
-            Divider()
-            
-            marking
+        TabView {
+            SettingsTab(settings: $settings)
+                .tabItem {
+                    Label("Settings", systemImage: "gearshape")
+                }
+
+            SelectionTab(startDate: $startDate, endDate: $endDate) {
+                isCalendarShowing = .select
+            }
+            .tabItem {
+                Label("Selection", systemImage: "calendar")
+            }
+
+            MarksTab(markedDates: $markedDates) {
+                isCalendarShowing = .mark
+            }
+            .tabItem {
+                Label("Marks", systemImage: "pin")
+            }
         }
-        .padding(.horizontal)
         .sheet(item: $isCalendarShowing) { mode in
             NavigationStack {
                 CuteCalendarView(
-                    presentableDates: Date.now.yearInterval()!,
-                    selectableDates: Date.now.monthInterval(),
+                    presentableDates: settings.presentableDates,
+                    selectableDates: settings.selectableDates,
                     selectionStrategy: mode == .select ? .range : .mark,
                     selectionStart: mode == .select ? $startDate : $markedDate,
                     selectionEnd: $endDate,
                     markedDates: markedDates,
                     calendar: .localizedCurrent
                 )
-                .cuteTintColor(.indigo)
-                .cuteSelectionColors(
-                    primary: .brown,
-                    secondary: .brown.opacity(0.2),
-                    text: .green
-                )
-                .cuteMarks(color: .green, diameter: 7, topPadding: 3)
-                .cuteSelectionAnimation(.easeInOut(duration: 0.2))
-                .cuteCalendarConfig { config in
-                    config.labels = .init(start: "-", end: "-")
+                .cuteCalendarConfig { [settings] config in
+                    settings.apply(to: &config)
                 }
                 .navigationTitle(mode == .select ? "Select dates" : "Mark dates")
                 .toolbar {
@@ -63,48 +69,7 @@ struct ContentView: View {
                     handleSelectedMark(date)
                 }
             }
-        }
-    }
-    
-    private var selecting: some View {
-        VStack(spacing: 0) {
-            VStack {
-                VStack(alignment: .leading) {
-                    Text("Selected dates:").font(.title2)
-                    Text("Start: \(startDate?.formatted(date: .numeric, time: .standard) ?? "-")")
-                    Text("End: \(endDate?.formatted(date: .numeric, time: .standard) ?? "-")")
-                }
-            }
-
-            Button("Select") {
-                isCalendarShowing = .select
-            }
-            .buttonStyle(.borderedProminent)
-            .frame(maxWidth: .infinity)
-        }
-    }
-    
-    private var marking: some View {
-        VStack(spacing: 0) {
-            VStack {
-                VStack(alignment: .leading) {
-                    Text("Marked dates:").font(.title2)
-                    
-                    ScrollView(showsIndicators: false) {
-                        ForEach(markedDates, id: \.humanString) { date in
-                            Text("- \(date.formatted(date: .numeric, time: .standard))")
-                        }
-                    }
-                    .frame(maxHeight: 100)
-                }
-                
-            }
-            
-            Button("Mark") {
-                isCalendarShowing = .mark
-            }
-            .buttonStyle(.borderedProminent)
-            .frame(maxWidth: .infinity)
+            .modifier(CalendarSheetSizing())
         }
     }
     
@@ -113,6 +78,17 @@ struct ContentView: View {
             markedDates.remove(date)
         } else {
             markedDates.append(date)
+        }
+    }
+}
+
+/// Presents the calendar sheet in page size on iOS 18 and later, keeps the default sizing otherwise.
+fileprivate struct CalendarSheetSizing: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) {
+            content.presentationSizing(.page)
+        } else {
+            content
         }
     }
 }

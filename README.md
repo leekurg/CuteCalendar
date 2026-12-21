@@ -10,9 +10,18 @@ During my career as iOS developer and working on my personal projects I've notic
 ## What is CuteCalendar?
 `CuteCalendar` offers a `SwiftUI` compatible component `CuteCalendarView` with a set of extension tools(such as for `Date`). `CuteCalendarView` intended for use within dedicated `.sheet()` or `.fullscreenCover`, but can be easely embedded in other `View` if needed.
 
-<p align="center">
-<img width="361" alt="LazyZCarousel sample" src="Docs/CuteCalendarDemo.gif">
-</p>
+<table align="center">
+  <tr>
+    <td align="center">
+      <img src="Docs/CuteCalendarDemo.gif" height="600" alt="iPhone"><br>
+      <sub>iPhone, portrait</sub>
+    </td>
+    <td align="center">
+      <img src="Docs/iPadExample.png" height="600" alt="iPad"><br>
+      <sub>iPad, portrait</sub>
+    </td>
+  </tr>
+</table>
 
 ## Usage
 `CuteCalendar` offers one main component which display a calendar in it - `CuteCalendarView`:
@@ -74,6 +83,25 @@ or you can set up all options at once using `cuteCalendarConfig()`:
         config.tintColor = .orange
         config.mark.diameter = 7
         ...
+    }
+}
+```
+
+Modifiers `.cuteXXX()` change only passed parameters, the rest keep their current values.
+
+Mark `diameter` and `topPadding` are set for the default day font size (17 pt) and scale together with the adaptive day font; in compact cells (e.g. iPhone in landscape) they shrink.
+
+### Layout
+`CuteCalendarView` adapts to its container size: on wide screens it places several months in a row, day cells height is computed so a whole month fits on the screen, fonts scale with cells. With default values a row holds 1 month on iPhone in portrait, 2 on iPad in portrait and 3 on iPad in landscape. Layout is configured with `cuteCalendarConfig()`:
+
+```swift
+    CuteCalendarView(
+        ...
+    )
+    .cuteCalendarConfig { config in
+        config.layout.monthWidth = 330      // minimal width of a month, months stretch to fill a row
+        config.layout.monthSpacing = 24     // horizontal spacing between months in a row
+        config.layout.maxCellHeight = 64    // upper bound of a day cell height
     }
 }
 ```

@@ -9,17 +9,22 @@ import SwiftUI
 
 struct DayView: View {
     let presentableDay: PresentableDay
-    let fontSize: CGFloat
+    let metrics: CalendarMetrics
     let action: (Date) -> Void
 
     @Environment(\.cuteCalendar.selection.colors.primary) var selectionColor
 
-    init(day presentebleDay: PresentableDay, fontSize: CGFloat, action: @escaping (Date) -> Void) {
+    /// Height of the today indicator for the reference day font size.
+    private let todayIndicatorHeight: CGFloat = 3
+    /// Vertical padding of the day number for the reference day font size.
+    private let verticalPadding: CGFloat = 5
+
+    init(day presentebleDay: PresentableDay, metrics: CalendarMetrics, action: @escaping (Date) -> Void) {
         self.presentableDay = presentebleDay
-        self.fontSize = fontSize
+        self.metrics = metrics
         self.action = action
     }
-    
+
     var body: some View {
         Group {
             switch presentableDay {
@@ -35,27 +40,34 @@ struct DayView: View {
             }
         }
         .lineLimit(1)
-        .onTapGesture {
-            guard presentableDay.isSelectable else { return }
-            action(presentableDay.date)
-        }
-        .padding(.vertical, 5)
+        .minimumScaleFactor(0.5)
+        .padding(.vertical, verticalPadding * metrics.decorScale)
         .background {
             ZStack {
                 if presentableDay.isMarkedToday {
                     Capsule()
                         .fill(selectionColor)
-                        .frame(height: 3)
+                        .frame(height: todayIndicatorHeight * metrics.decorScale)
                         .frame(maxHeight: .infinity, alignment: .bottom)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+        .frame(height: metrics.cellSize.height)
+        .contentShape(.rect)
+        .onTapGesture {
+            guard presentableDay.isSelectable else { return }
+            action(presentableDay.date)
+        }
     }
 }
 
 #Preview {
-    DayView(day: .regular(Day(date: .now)), fontSize: 16) { _ in }
-        .border(.red)
+    DayView(
+        day: .regular(Day(date: .now)),
+        metrics: CalendarMetrics(containerSize: .zero, headerHeight: 0, layout: .default, textScale: 1)
+    ) { date in
+        print("Tap date: \(date.formatted())")
+    }
+    .border(.red)
 }

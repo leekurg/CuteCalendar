@@ -12,11 +12,16 @@ public struct CuteCalendarView: View {
 
     @StateObject private var controller: CalendarController
     @State private var headerSize: CGSize = .zero
+    @State private var containerSize: CGSize = .zero
+    /// Months appear after the initial layout and scroll.
+    @State private var isContentVisible = false
+    @ScaledMetric(relativeTo: .body) private var scaledDayFontSize: CGFloat = CalendarMetrics.referenceDayFontSize
 
     private let presentableDates: DateInterval
     private let markedDates: OrderedSet<Date>
 
     @Environment(\.cuteCalendar.selection.animation) var selectionAnimation
+    @Environment(\.cuteCalendar.layout) private var layout
 
     public init(
         presentableDates: DateInterval,
@@ -41,53 +46,78 @@ public struct CuteCalendarView: View {
         self._selectionEnd = selectionEnd
     }
 
-    private let columns: [GridItem] = .init(
-        repeating: GridItem(
-            .flexible(),
-            spacing: 0
-        ),
-        count: Calendar.daysInWeek
-    )
-    
+    private var metrics: CalendarMetrics {
+        CalendarMetrics(
+            containerSize: containerSize,
+            headerHeight: headerSize.height,
+            layout: layout,
+            textScale: scaledDayFontSize / CalendarMetrics.referenceDayFontSize
+        )
+    }
+
+    /// Months are loaded, container and header are measured.
+    private var isReadyForInitialScroll: Bool {
+        !controller.months.isEmpty && containerSize.height > 0 && headerSize.height > 0
+    }
+
     public var body: some View {
+        let metrics = self.metrics
+
         ScrollView(.vertical) {
             ScrollViewReader { proxy in
-                LazyVStack(spacing: 30, pinnedViews: [.sectionHeaders]) {
-                    Section {
-                        ForEach(controller.months) { month in
-                            MonthView(
-                                month: month,
-                                selection: controller.selection,
-                                selectionStrategy: controller.selectionStrategy,
-                                markedDates: markedDates,
-                                columns: columns,
-                                selectDay: controller.selectDate,
-                                selectMonth: controller.selectMonth,
-                                selectYear: controller.selectYear
-                            )
-                            .id(month.date.monthId)
-                        }
-                    } header: {
-                        CalendarHeader(
-                            isSelectionBarVisible: controller.selectionStrategy.isBarRequired,
+                LazyVGrid(
+                    columns: metrics.monthGridColumns,
+                    spacing: CalendarMetrics.monthRowSpacing
+                ) {
+                    ForEach(controller.months) { month in
+                        MonthView(
+                            month: month,
                             selection: controller.selection,
-                            weekdays: controller.weekdays,
-                            columns: columns
+                            selectionStrategy: controller.selectionStrategy,
+                            markedDates: markedDates,
+                            metrics: metrics,
+                            selectDay: controller.selectDate,
+                            selectMonth: controller.selectMonth,
+                            selectYear: controller.selectYear
                         )
-                        .backgroundSizeReader(size: $headerSize)
+                        .id(month.date.monthId)
+                        .opacity(isContentVisible ? 1 : 0)
                     }
-                    .animation(.default, value: controller.months.isEmpty)
                 }
-                .onChange(of: controller.months.isEmpty) { _ in
+                .padding(.horizontal, CalendarMetrics.horizontalInset)
+                .onChange(of: isReadyForInitialScroll) { isReady in
+                    guard isReady else { return }
+
                     let date = controller.selection.start?.firstDayOfMonth()
                     ?? (presentableDates.contains(.now) ? Date() : nil)
                     ?? presentableDates.start.firstDayOfMonth()
-                    
+
                     scrollTo(date, in: proxy)
+
+                    /// Animate opacity after initial scroll was done and transparent content
+                    /// is already in the view tree
+                    Task { @MainActor
+                        let _ = withAnimation(.easeIn(duration: 0.2)) {
+                            isContentVisible = true
+                        }
+                    }
                 }
             }
         }
-        .backport.scrollIndicatorsMargins(.top, headerSize.height)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            CalendarHeader(
+                isSelectionBarVisible: controller.selectionStrategy.isBarRequired,
+                selection: controller.selection,
+                weekdays: controller.weekdays,
+                metrics: metrics
+            )
+            .backgroundSizeReader(size: $headerSize)
+        }
+        .onGeometryChange(for: CGSize.self) { geometry in
+            geometry.size
+        } action: { size in
+            containerSize = size
+        }
         .backport.selectionSensoryFeedback(controller.selection)
         .onChange(of: controller.selection) { selection in
             selectionStart = selection.start
@@ -103,20 +133,11 @@ public struct CuteCalendarView: View {
         }
     }
     
+    /// Scrolls to the month of given date placing its top right below the header.
     private func scrollTo(_ date: Date?, in proxy: ScrollViewProxy) {
-        let yFraction: CGFloat = [controller.selectionStrategy.isBarRequired]
-            .map { $0 ? 0.22 : 0.12 }
-            .map { $0 * 874.0 / UIScreen.main.bounds.height }
-            .first
-            .unsafelyUnwrapped
-        
-        proxy.scrollTo(
-            date?.monthId,
-            anchor: UnitPoint(
-                x: 0,
-                y: yFraction
-            )
-        )
+        guard let monthId = date?.monthId else { return }
+
+        proxy.scrollTo(monthId, anchor: .top)
     }
 }
 
@@ -153,9 +174,9 @@ fileprivate struct ProxyView: View {
             )
             .cuteCalendarConfig { config in
                 config.selection.colors = .init(
-                    primary: .green,
-                    secondary: .mint.opacity(0.2),
-                    text: .indigo
+                    primary: .orange,
+                    secondary: .brown.opacity(0.2),
+                    text: .white
                 )
             }
             .navigationTitle("Choose date")

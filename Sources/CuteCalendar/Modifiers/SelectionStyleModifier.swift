@@ -25,35 +25,28 @@ fileprivate struct SelectionStyleModifier: ViewModifier {
                     Circle().fill(colors.primary)
                         .padding(edgePadding)
                 case .edgeLeft:
-                    Circle().fill(colors.primary)
-                        .padding(edgePadding)
-                        .background(
-                            CapShape().fill(colors.secondary)
-                                .aspectRatio(1, contentMode: .fit)
-                                .rotationEffect(.degrees(180))
-                        )
+                    CapShape(roundedEdge: .leading).fill(colors.secondary)
+                        .overlay(alignment: .center) {
+                            Circle().fill(colors.primary)
+                                .padding(edgePadding)
+                        }
                 case .edgeRight:
-                    Circle().fill(colors.primary)
-                        .padding(edgePadding)
-                        .background(
-                            CapShape().fill(colors.secondary)
-                                .aspectRatio(1, contentMode: .fit)
-                        )
+                    CapShape(roundedEdge: .trailing).fill(colors.secondary)
+                        .overlay(alignment: .center) {
+                            Circle().fill(colors.primary)
+                                .padding(edgePadding)
+                        }
                 case .aloneUnit:
                     Circle().fill(colors.secondary)
                 case .middleUnit:
-                    Rectangle()
+                    CapShape()
                         .fill(colors.secondary)
-                        .aspectRatio(1, contentMode: .fit)
                 case .leftUnit:
-                    CapShape()
+                    CapShape(roundedEdge: .leading)
                         .fill(colors.secondary)
-                        .aspectRatio(1, contentMode: .fit)
-                        .rotationEffect(.degrees(180))
                 case .rightUnit:
-                    CapShape()
+                    CapShape(roundedEdge: .trailing)
                         .fill(colors.secondary)
-                        .aspectRatio(1, contentMode: .fit)
                 }
             }
             .foregroundStyle(style.isEdge ? colors.text : tintColor)
@@ -64,5 +57,54 @@ fileprivate struct SelectionStyleModifier: ViewModifier {
 extension View {
     func selectionStyle(_ style: SelectionStyle) -> some View {
         self.modifier(SelectionStyleModifier(style: style))
+    }
+}
+
+#Preview {
+    let styles: [SelectionStyle] = [
+        .none, .edgeAlone, .edgeLeft, .edgeRight, .aloneUnit, .middleUnit, .leftUnit, .rightUnit
+    ]
+    // Styles combined the way they appear in a week row.
+    let ranges: [[SelectionStyle]] = [
+        [.edgeLeft, .middleUnit, .middleUnit, .rightUnit],
+        [.leftUnit, .middleUnit, .middleUnit, .edgeRight],
+        [.none, .edgeAlone, .none, .aloneUnit]
+    ]
+    // Square and wide cells.
+    let cellSizes = [CGSize(width: 50, height: 50), CGSize(width: 80, height: 40)]
+
+    ScrollView {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(styles, id: \.self) { style in
+                HStack(spacing: 16) {
+                    Text(String(describing: style))
+                        .font(.caption)
+                        .frame(width: 90, alignment: .leading)
+
+                    ForEach(cellSizes, id: \.width) { size in
+                        Text("12")
+                            .frame(width: size.width, height: size.height)
+                            .selectionStyle(style)
+                            .border(.gray.opacity(0.3))
+                    }
+                }
+            }
+
+            ForEach(cellSizes, id: \.width) { size in
+                VStack(spacing: 1) {
+                    ForEach(Array(ranges.enumerated()), id: \.offset) { _, row in
+                        HStack(spacing: 0) {
+                            ForEach(Array(row.enumerated()), id: \.offset) { index, style in
+                                Text("\(index + 1)")
+                                    .frame(width: size.width, height: size.height)
+                                    .selectionStyle(style)
+                            }
+                        }
+                    }
+                }
+                .padding(.top, 8)
+            }
+        }
+        .padding()
     }
 }
