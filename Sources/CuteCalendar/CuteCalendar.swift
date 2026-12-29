@@ -126,7 +126,8 @@ public struct CuteCalendarView: View {
         } action: { size in
             containerSize = size
         }
-        .backport.selectionSensoryFeedback(controller.selection)
+        .backport.selectionSensoryFeedback(onDateTap == nil ? controller.selection : nil)
+        .backport.selectionSensoryFeedback(onDateTap == nil ? nil : markedDates)
         .onChange(of: controller.selection) { selection in
             selectionStart = selection.start
             selectionEnd = selection.end
