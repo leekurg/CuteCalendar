@@ -107,14 +107,11 @@ Mark `diameter` and `topPadding` are set for the default day font size (17 pt) a
 ```
 
 ### Marking dates
-To use marking dates feature, you provide an [OrderedSet](https://github.com/apple/swift-collections) with marked dates to `CuteCalendarView`. Editing marks collection is possible with `.mark` `SelectionStrategy`, which writes user selected date to **selectionStart** variable. Then you can observe changes in this variable to modify a collection of marked dates:
+To use marking dates feature, you provide an [OrderedSet](https://github.com/apple/swift-collections) with marked dates to `CuteCalendarView`. Editing marks collection is possible with `.mark` `SelectionStrategy` and **onDateTap** closure, which is called on every tap on a selectable day.
 
 ```swift
 
 struct YourView: View {
-    @State var startDate: Date?
-    
-    @State var markedDate: Date?
     @State var markedDates: OrderedSet<Date> = []
 
     var body: some View {
@@ -122,12 +119,14 @@ struct YourView: View {
             presentableDates: Date.now.yearInterval()!,
             selectableDates: Date.now.monthInterval(),
             selectionStrategy: .mark,
-            selectionStart: $markedDate,
-            markedDates: markedDates
+            selectionStart: .constant(nil),
+            markedDates: markedDates,
+            onDateTap: { date in
+                if markedDates.remove(date) == nil {
+                    markedDates.append(date)
+                }
+            }
         )
-        .onChange(of: markedDate) { date in
-            handleSelectedMark(date)
-        }
     }
 }
 ```

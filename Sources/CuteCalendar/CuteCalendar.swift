@@ -19,10 +19,13 @@ public struct CuteCalendarView: View {
 
     private let presentableDates: DateInterval
     private let markedDates: OrderedSet<Date>
+    private let onDateTap: ((Date) -> Void)?
 
     @Environment(\.cuteCalendar.selection.animation) var selectionAnimation
     @Environment(\.cuteCalendar.layout) private var layout
 
+    /// - Parameter onDateTap: Called on every tap on a selectable day, including repeated taps
+    ///   on the same day which do not change the selection.
     public init(
         presentableDates: DateInterval,
         selectableDates: DateInterval?,
@@ -30,7 +33,8 @@ public struct CuteCalendarView: View {
         selectionStart: Binding<Date?>,
         selectionEnd: Binding<Date?> = .constant(nil),
         markedDates: OrderedSet<Date> = [],
-        calendar: Calendar = .localizedCurrent
+        calendar: Calendar = .localizedCurrent,
+        onDateTap: ((Date) -> Void)? = nil
     ) {
         self._controller = StateObject(
             wrappedValue: CalendarController(
@@ -42,6 +46,7 @@ public struct CuteCalendarView: View {
         
         self.presentableDates = presentableDates
         self.markedDates = markedDates
+        self.onDateTap = onDateTap
         self._selectionStart = selectionStart
         self._selectionEnd = selectionEnd
     }
@@ -76,7 +81,10 @@ public struct CuteCalendarView: View {
                             selectionStrategy: controller.selectionStrategy,
                             markedDates: markedDates,
                             metrics: metrics,
-                            selectDay: controller.selectDate,
+                            selectDay: { date in
+                                controller.selectDate(date)
+                                onDateTap?(date)
+                            },
                             selectMonth: controller.selectMonth,
                             selectYear: controller.selectYear
                         )
