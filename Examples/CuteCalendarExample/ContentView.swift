@@ -47,10 +47,11 @@ struct ContentView: View {
                     presentableDates: settings.presentableDates,
                     selectableDates: settings.selectableDates,
                     selectionStrategy: mode == .select ? .range : .mark,
-                    selectionStart: mode == .select ? $startDate : $markedDate,
-                    selectionEnd: $endDate,
+                    selectionStart: mode == .select ? $startDate : .constant(nil),
+                    selectionEnd: mode == .select ? $endDate : .constant(nil),
                     markedDates: markedDates,
-                    calendar: .localizedCurrent
+                    calendar: .localizedCurrent,
+                    onDateTap: mode == .mark ? { handleSelectedMark($0) } : nil
                 )
                 .cuteCalendarConfig { [settings] config in
                     settings.apply(to: &config)
@@ -62,11 +63,6 @@ struct ContentView: View {
                             isCalendarShowing = nil
                         }
                     }
-                }
-            }
-            .onChange(of: markedDate) { date in
-                if mode == .mark, let date {
-                    handleSelectedMark(date)
                 }
             }
             .modifier(CalendarSheetSizing())

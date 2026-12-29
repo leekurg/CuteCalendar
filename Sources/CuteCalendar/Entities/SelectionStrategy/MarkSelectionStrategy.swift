@@ -13,7 +13,7 @@ public struct MarkSelectionStrategy: SelectionStrategy {
     }
     
     public func selectRange(start: Date, end: Date, in selection: DateIntervalSelection) -> DateIntervalSelection {
-        DateIntervalSelection(start: start)
+        selection
     }
     
     public func style(for date: Date, in selection: DateIntervalSelection) -> SelectionStyle {
